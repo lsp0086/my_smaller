@@ -31,10 +31,33 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      # release 版走 android/app/build.gradle 里的 release 配置（当前用 debug 密钥签名，
-      # 仅自用；要正式分发再换自己的 keystore）。
+
+      # 固定签名：仓库里配置好 MSZ_* secrets 时，把 keystore 还原到本地再构建，
+      # 这样 CI 与本机产出的 APK 签名完全一致，可以直接覆盖安装。
+      - name: Restore release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.MSZ_KEYSTORE_B64 }}
+          STORE_PW: ${{ secrets.MSZ_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MSZ_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.MSZ_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::未配置 MSZ_KEYSTORE_B64，本次仍用 debug 签名，产物与本机 release 签名不一致"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/msz-release.jks
+          printf 'storeFile=msz-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PW" "$KEY_ALIAS" "$KEY_PW" > android/key.properties
+          echo "release keystore 已还原"
+
       - name: Build APK (release)
         run: flutter build apk --release
+
+      - name: Verify APK signature
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
