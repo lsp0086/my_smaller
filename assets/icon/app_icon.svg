@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3949AB"/>
+      <stop offset="1" stop-color="#00ACC1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 满幅不透明背景：不画圆角/透明边，交由各平台自行 mask（iOS/Android/桌面） -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <!-- 向下压缩箭头（杆 + 箭头一体） -->
+  <path fill="#FFFFFF"
+        d="M512 460 L372 300 L452 300 L452 200 L572 200 L572 300 L652 300 Z"/>
+
+  <!-- 归档盒盖（两侧出檐） -->
+  <rect x="252" y="512" width="520" height="46" rx="23" fill="#FFFFFF"/>
+
+  <!-- 归档盒身 -->
+  <rect x="280" y="545" width="464" height="245" rx="44" fill="#FFFFFF"/>
+
+  <!-- 盒内数据/拉链槽（用背景深色镂空感） -->
+  <rect x="344" y="620" width="336" height="26" rx="13" fill="#303F9F"/>
+  <rect x="344" y="672" width="336" height="26" rx="13" fill="#303F9F"/>
+  <rect x="344" y="724" width="336" height="26" rx="13" fill="#303F9F"/>
+</svg>
