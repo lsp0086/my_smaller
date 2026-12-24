@@ -69,10 +69,10 @@ packages:
     dependency: "direct main"
     description:
       name: desktop_icon_kit
-      sha256: ce4b4477e0c77643bd389d76220230d4b0af1d15bdcf9b01ee5961234402d868
-      url: "https://pub.flutter-io.cn"
+      sha256: "470c670c15a7baa8c19e70b0980bd69d0437e91de11a291bd604d9dcd5a40d8e"
+      url: "https://pub.dev"
     source: hosted
-    version: "1.0.0"
+    version: "1.0.1"
   fake_async:
     dependency: transitive
     description:
