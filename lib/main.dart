@@ -174,7 +174,7 @@ class _CompressPageState extends State<CompressPage> {
       '${_fmtBytes(r.payloadBytes)} → ${_fmtBytes(r.containerBytes)}'
       '（节省 $ratio），耗时 ${r.elapsed.inMilliseconds} ms',
     );
-    _line('输出：${r.outputPath}');
+    if (!Platform.isAndroid) _line('输出：${r.outputPath}');
     setState(() {
       _lastOutput = r.outputPath;
       _lastIsDir = false;
@@ -186,6 +186,7 @@ class _CompressPageState extends State<CompressPage> {
   static const MethodChannel _exportChannel = MethodChannel('msz/export');
 
   /// 安卓上应用私有目录用户看不到，把结果复制到 Download/MSZ 并返回给用户看的路径。
+  /// 成功后顺手删掉应用私有目录里的那份，避免同一份文件占两遍空间。
   Future<void> _exportFileToDownloads(String path) async {
     if (!Platform.isAndroid) return;
     try {
@@ -193,7 +194,11 @@ class _CompressPageState extends State<CompressPage> {
         'saveFile',
         <String, Object?>{'path': path, 'relativeDir': 'MSZ'},
       );
-      if (shown != null) _line('已保存到：$shown');
+      if (shown == null) return;
+      _line('已保存到：$shown');
+      try {
+        File(path).deleteSync();
+      } catch (_) {}
     } catch (e) {
       _line('保存到「下载」目录失败：$e');
     }
@@ -210,7 +215,13 @@ class _CompressPageState extends State<CompressPage> {
       if (r != null) {
         _line('已保存到：${r['dir']}（${r['files']} 个文件）');
         final int failed = (r['failed'] as int?) ?? 0;
-        if (failed > 0) _line('有 $failed 个文件未能写出，请检查存储空间');
+        if (failed > 0) {
+          _line('有 $failed 个文件未能写出，请检查存储空间');
+        } else {
+          try {
+            Directory(path).deleteSync(recursive: true);
+          } catch (_) {}
+        }
       }
     } catch (e) {
       _line('保存到「下载」目录失败：$e');
@@ -449,7 +460,7 @@ class _CompressPageState extends State<CompressPage> {
         '${r.isArchive ? '归档 ${r.entryCount} 项 → 目录' : '单文件'}，'
         'payload ${_fmtBytes(r.payloadBytes)}，耗时 ${r.elapsed.inMilliseconds} ms',
       );
-      _line('结果：${r.outputPath}');
+      if (!Platform.isAndroid) _line('结果：${r.outputPath}');
       setState(() {
         _lastOutput = r.outputPath;
         _lastIsDir = r.isArchive;
