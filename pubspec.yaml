@@ -39,6 +39,7 @@ dependencies:
   lzma: ^1.0.1
   path: ^1.9.1
   file_selector: ^1.1.0
+  path_provider: ^2.1.6
   # 显式指定 pub.dev 源：国内镜像(pub.flutter-io.cn)的版本索引对 1.0.1 存在同步延迟
   desktop_icon_kit:
     hosted:
