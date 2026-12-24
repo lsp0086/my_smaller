@@ -133,8 +133,14 @@ jobs:
           CODE_SIGN_IDENTITY: '-'
         run: flutter build macos --debug
 
+      # 产物名取自 PRODUCT_NAME（本项目为 my_smaller.app，不是模板默认的 Runner.app），
+      # 所以按目录查找 .app，避免版本/改名后写死路径导致打包失败。
       - name: Package macOS app
-        run: ditto -c -k --keepParent build/macos/Build/Products/Debug/Runner.app macos-app-unsigned.zip
+        run: |
+          APP=$(find build/macos/Build/Products/Debug -maxdepth 1 -name '*.app' -print -quit)
+          echo "packaging: $APP"
+          test -n "$APP"
+          ditto -c -k --keepParent "$APP" macos-app-unsigned.zip
 
       - name: Upload macOS app
         uses: actions/upload-artifact@v4
@@ -148,7 +154,11 @@ jobs:
         run: flutter build ios --no-codesign --debug
 
       - name: Package iOS app
-        run: ditto -c -k --keepParent build/ios/iphoneos/Runner.app ios-app-unsigned.zip
+        run: |
+          APP=$(find build/ios/iphoneos -maxdepth 1 -name '*.app' -print -quit)
+          echo "packaging: $APP"
+          test -n "$APP"
+          ditto -c -k --keepParent "$APP" ios-app-unsigned.zip
 
       - name: Upload iOS app
         uses: actions/upload-artifact@v4
