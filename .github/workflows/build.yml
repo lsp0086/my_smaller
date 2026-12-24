@@ -2,7 +2,8 @@ name: Build All Platforms
 
 # 自己使用的全平台（除 Web）编译流水线：
 # 推送到 main/master、提交 PR，或在 Actions 页面手动 Run workflow 触发。
-# 产物为各端 debug/未签名编译包，仅用于验证可编译与自取，不做发布签名/公证。
+# 产物为各端 release 编译包（不含调试信息，体积与启动接近正式版）；
+# Apple 两端不做签名/公证，仅验证 release 可编译与自取。
 on:
   push:
     branches: [main, master]
@@ -30,14 +31,16 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - name: Build APK (debug)
-        run: flutter build apk --debug
+      # release 版走 android/app/build.gradle 里的 release 配置（当前用 debug 密钥签名，
+      # 仅自用；要正式分发再换自己的 keystore）。
+      - name: Build APK (release)
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: android-apk-release
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
   linux:
@@ -65,16 +68,16 @@ jobs:
       - run: flutter config --enable-linux-desktop
       - run: flutter pub get
 
-      - name: Build Linux bundle (debug)
-        run: flutter build linux --debug
+      - name: Build Linux bundle (release)
+        run: flutter build linux --release
 
       - name: Package bundle
-        run: tar -C build/linux/x64/debug -czf linux-bundle.tar.gz bundle
+        run: tar -C build/linux/x64/release -czf linux-bundle.tar.gz bundle
 
       - name: Upload Linux bundle
         uses: actions/upload-artifact@v4
         with:
-          name: linux-bundle-debug
+          name: linux-bundle-release
           path: linux-bundle.tar.gz
           if-no-files-found: error
 
@@ -94,17 +97,17 @@ jobs:
       - run: flutter config --enable-windows-desktop
       - run: flutter pub get
 
-      - name: Build Windows bundle (debug)
-        run: flutter build windows --debug
+      - name: Build Windows bundle (release)
+        run: flutter build windows --release
 
       - name: Package bundle
         shell: pwsh
-        run: Compress-Archive -Path build\windows\x64\runner\Debug\* -DestinationPath windows-bundle.zip
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath windows-bundle.zip
 
       - name: Upload Windows bundle
         uses: actions/upload-artifact@v4
         with:
-          name: windows-bundle-debug
+          name: windows-bundle-release
           path: windows-bundle.zip
           if-no-files-found: error
 
@@ -127,19 +130,19 @@ jobs:
       - name: Fix zstd macOS pod sync (pub-cache version-less sibling link)
         run: bash tool/fix_zstd_macos_sync.sh
 
-      # GitHub 的 macOS runner 没有我们的开发者证书/团队，CI 只验证编译：
+      # GitHub 的 macOS runner 没有我们的开发者证书/团队，CI 只验证 release 可编译：
       # 关闭代码签名，产出未签名 .app（下载后本地 ad-hoc/右键打开，正式分发才需签名公证）。
-      - name: Build macOS (debug, no code signing)
+      - name: Build macOS (release, no code signing)
         env:
           CODE_SIGNING_ALLOWED: 'NO'
           CODE_SIGN_IDENTITY: '-'
-        run: flutter build macos --debug
+        run: flutter build macos --release
 
       # 产物名取自 PRODUCT_NAME（本项目为 my_smaller.app，不是模板默认的 Runner.app），
       # 所以按目录查找 .app，避免版本/改名后写死路径导致打包失败。
       - name: Package macOS app
         run: |
-          APP=$(find build/macos/Build/Products/Debug -maxdepth 1 -name '*.app' -print -quit)
+          APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
           echo "packaging: $APP"
           test -n "$APP"
           ditto -c -k --keepParent "$APP" macos-app-unsigned.zip
@@ -147,13 +150,13 @@ jobs:
       - name: Upload macOS app
         uses: actions/upload-artifact@v4
         with:
-          name: macos-app-debug-unsigned
+          name: macos-app-release-unsigned
           path: macos-app-unsigned.zip
           if-no-files-found: error
 
-      # iOS 无签名仅验证可编译（--no-codesign）；真机安装请在本地 flutter run -d <iphone> 用自己的证书签名。
-      - name: Build iOS (debug, no codesign)
-        run: flutter build ios --no-codesign --debug
+      # iOS release 无签名仅验证可编译（--no-codesign）；真机安装请在本地 flutter run -d <iphone> 用自己的证书签名。
+      - name: Build iOS (release, no codesign)
+        run: flutter build ios --release --no-codesign
 
       - name: Package iOS app
         run: |
@@ -165,6 +168,6 @@ jobs:
       - name: Upload iOS app
         uses: actions/upload-artifact@v4
         with:
-          name: ios-app-debug-unsigned
+          name: ios-app-release-unsigned
           path: ios-app-unsigned.zip
           if-no-files-found: warn
